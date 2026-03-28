@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Défi Calcul Mental - Chrono</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --accent-color: #30d158;
+            --error-color: #ff453a;
+            --timer-color: #ff9f0a; /* Orange pour le chrono */
+            --card-bg: #1c1c1e;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #app {
+            width: 90%;
+            max-width: 450px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        h1 { font-size: 2rem; color: var(--accent-color); margin-bottom: 10px; }
+        .timer { font-size: 1.5rem; color: var(--timer-color); font-weight: bold; margin-bottom: 15px; }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        #problem { font-size: 4.5rem; font-weight: 800; margin: 25px 0; }
+
+        input {
+            background: #2c2c2e;
+            border: 3px solid #3a3a3c;
+            border-radius: 15px;
+            color: white;
+            font-size: 3rem;
+            width: 140px;
+            text-align: center;
+            padding: 10px;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--accent-color); }
+
+        #feedback { margin-top: 15px; font-size: 1.2rem; font-weight: bold; height: 1.5em; }
+        .correct { color: var(--accent-color); }
+        .wrong { color: var(--error-color); }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: black;
+            border: none;
+            padding: 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .final-score { font-size: 3rem; font-weight: bold; margin: 20px 0; color: var(--accent-color); }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-screen" class="screen active">
+        <h1>Calcul Mental 🧠</h1>
+        <p>Fais le maximum de points en 30 secondes !</p>
+        <button class="btn" onclick="startGame()">C'EST PARTI !</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="timer">Temps : <span id="time-left">30</span>s</div>
+        <div class="stats">
+            <div>Score : <span id="score">0</span></div>
+            <div>Série : <span id="streak">0</span> 🔥</div>
+        </div>
+        <div id="problem">? + ?</div>
+        <input type="number" id="answer-input" placeholder="?" inputmode="numeric">
+        <div id="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="screen">
+        <h1>Terminé ! 🏁</h1>
+        <p>Ton score final est de :</p>
+        <div class="final-score" id="final-score-val">0</div>
+        <button class="btn" onclick="startGame()">Recommencer</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let streak = 0;
+    let timeLeft = 30;
+    let timerId = null;
+    let currentAnswer = 0;
+
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const endScreen = document.getElementById('end-screen');
+    const problemEl = document.getElementById('problem');
+    const inputEl = document.getElementById('answer-input');
+    const feedbackEl = document.getElementById('feedback');
+    const scoreEl = document.getElementById('score');
+    const streakEl = document.getElementById('streak');
+    const timerEl = document.getElementById('time-left');
+    const finalScoreEl = document.getElementById('final-score-val');
+
+    function startGame() {
+        score = 0;
+        streak = 0;
+        timeLeft = 30;
+        
+        updateUI();
+        startScreen.classList.remove('active');
+        endScreen.classList.remove('active');
+        gameScreen.classList.add('active');
+        
+        newLevel();
+        startTimer();
+        setTimeout(() => inputEl.focus(), 100);
+    }
+
+    function startTimer() {
+        if(timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+            timeLeft--;
+            timerEl.textContent = timeLeft;
+            if(timeLeft <= 0) endGame();
+        }, 1000);
+    }
+
+    function endGame() {
+        clearInterval(timerId);
+        gameScreen.classList.remove('active');
+        endScreen.classList.add('active');
+        finalScoreEl.textContent = score;
+    }
+
+    function newLevel() {
+        inputEl.value = '';
+        feedbackEl.textContent = '';
+        let n1 = Math.floor(Math.random() * 15) + 1;
+        let n2 = Math.floor(Math.random() * 15) + 1;
+        currentAnswer = n1 + n2;
+        problemEl.textContent = `${n1} + ${n2}`;
+    }
+
+    inputEl.addEventListener('input', () => {
+        if (inputEl.value.length >= String(currentAnswer).length) {
+            check();
+        }
+    });
+
+    function check() {
+        if (parseInt(inputEl.value) === currentAnswer) {
+            score += 10 + (streak * 2);
+            streak++;
+            feedbackEl.textContent = "Excellent ! ✨";
+            feedbackEl.className = "correct";
+            updateUI();
+            setTimeout(newLevel, 500);
+        } else {
+            streak = 0;
+            feedbackEl.textContent = `Faux ! (${currentAnswer})`;
+            feedbackEl.className = "wrong";
+            updateUI();
+            setTimeout(newLevel, 1200);
+        }
+    }
+
+    function updateUI() {
+        scoreEl.textContent = score;
+        streakEl.textContent = streak;
+    }
+</script>
+
+</body>
+</html>
